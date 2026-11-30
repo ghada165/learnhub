@@ -112,19 +112,7 @@ public class QuizAuthoringService {
         long passedLearners = passedByLearner.values().stream().filter(Boolean::booleanValue).count();
         Double passRate = passedByLearner.isEmpty() ? null : round(100.0 * passedLearners / passedByLearner.size());
 
-        Map<Long, int[]> perQuestion = new HashMap<>(); // questionId -> {correct, total}
-        for (QuizAttempt attempt : graded) {
-            for (AttemptAnswer answer : attempt.getAnswers()) {
-                int[] counts = perQuestion.computeIfAbsent(answer.getQuestion().getId(), id -> new int[2]);
-                if (answer.isCorrect()) counts[0]++;
-                counts[1]++;
-            }
-        }
-        var questionStats = quiz.getQuestions().stream().map(q -> {
-            int[] counts = perQuestion.get(q.getId());
-            Double rate = counts == null || counts[1] == 0 ? null : round(100.0 * counts[0] / counts[1]);
-            return new QuizResultsDto.QuestionStat(q.getId(), q.getText(), rate);
-        }).toList();
+        var questionStats = itemAnalysis(quiz, graded);
 
         var rows = graded.stream()
                 .map(a -> new QuizResultsDto.LearnerAttempt(a.getUser().getFullName(), a.getUser().getEmail(), views.summary(a)))
@@ -132,6 +120,61 @@ public class QuizAuthoringService {
         Course course = quiz.getModule().getCourse();
         return new QuizResultsDto(quiz.getId(), quiz.getTitle(), course.getId(), course.getTitle(), quiz.getPassingScore(),
                 graded.size(), passedByLearner.size(), average, passRate, questionStats, rows);
+    }
+
+    /** Per question: success rate, picks per choice, how well it separates stronger and weaker attempts, warnings. */
+    static List<QuizResultsDto.QuestionStat> itemAnalysis(Quiz quiz, List<QuizAttempt> graded) {
+        Map<Long, int[]> perQuestion = new HashMap<>(); // questionId -> {correct, total}
+        Map<Long, Integer> picks = new HashMap<>();      // choiceId -> times picked
+        for (QuizAttempt attempt : graded) {
+            for (AttemptAnswer answer : attempt.getAnswers()) {
+                int[] counts = perQuestion.computeIfAbsent(answer.getQuestion().getId(), id -> new int[2]);
+                if (answer.isCorrect()) counts[0]++;
+                counts[1]++;
+                answer.getSelectedChoices().forEach(c -> picks.merge(c.getId(), 1, Integer::sum));
+            }
+        }
+        // Better half and weaker half of attempts by overall score (6 attempts at least to say anything)
+        List<QuizAttempt> ranked = graded.stream()
+                .sorted(java.util.Comparator.comparingDouble((QuizAttempt a) -> nz(a.getPercentage())).reversed()).toList();
+        int half = ranked.size() / 2;
+        List<QuizAttempt> upper = ranked.size() >= 6 ? ranked.subList(0, half) : List.of();
+        List<QuizAttempt> lower = ranked.size() >= 6 ? ranked.subList(ranked.size() - half, ranked.size()) : List.of();
+
+        return quiz.getQuestions().stream().map(q -> {
+            int[] counts = perQuestion.get(q.getId());
+            int answered = counts == null ? 0 : counts[1];
+            Double rate = answered == 0 ? null : round(100.0 * counts[0] / answered);
+            var choices = q.getChoices().stream()
+                    .map(c -> new QuizResultsDto.ChoiceStat(c.getId(), c.getText(), c.isCorrect(), picks.getOrDefault(c.getId(), 0)))
+                    .toList();
+            Double discrimination = upper.isEmpty() ? null
+                    : Math.round((successIn(upper, q.getId()) - successIn(lower, q.getId())) * 100) / 100.0;
+            List<String> flags = new java.util.ArrayList<>();
+            if (rate != null && answered >= 5) {
+                if (rate >= 95) flags.add("TOO_EASY");
+                if (rate <= 30) flags.add("TOO_HARD");
+                int bestRight = choices.stream().filter(QuizResultsDto.ChoiceStat::correct).mapToInt(QuizResultsDto.ChoiceStat::picked).max().orElse(0);
+                if (choices.stream().anyMatch(c -> !c.correct() && c.picked() > bestRight)) flags.add("STRONG_DISTRACTOR");
+            }
+            if (discrimination != null && discrimination < 0.1 && (rate == null || rate < 95)) flags.add("NOT_DISCRIMINATING");
+            return new QuizResultsDto.QuestionStat(q.getId(), q.getText(), rate, answered, choices, discrimination, flags);
+        }).toList();
+    }
+
+    /** Share (0 to 1) of these attempts that answered the question correctly, among those that answered it. */
+    private static double successIn(List<QuizAttempt> attempts, Long questionId) {
+        int total = 0;
+        int right = 0;
+        for (QuizAttempt a : attempts) {
+            for (AttemptAnswer answer : a.getAnswers()) {
+                if (answer.getQuestion().getId().equals(questionId)) {
+                    total++;
+                    if (answer.isCorrect()) right++;
+                }
+            }
+        }
+        return total == 0 ? 0 : (double) right / total;
     }
 
     // ---------------------------------------------------------------- helpers

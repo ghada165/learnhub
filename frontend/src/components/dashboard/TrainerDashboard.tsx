@@ -281,7 +281,7 @@ export function TrainerDashboardContent({
               <TableCell align="right">Progression moy.</TableCell>
               <TableCell align="right">Terminé</TableCell>
               <TableCell align="right">Quiz réussis</TableCell>
-              <TableCell>
+              <TableCell sx={{ position: 'relative' }}>
                 <Box component="span" sx={visuallyHidden}>
                   Statistiques
                 </Box>

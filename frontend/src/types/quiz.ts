@@ -138,6 +138,20 @@ export interface QuizResults {
   learnerCount: number;
   averagePercentage: number | null;
   passRate: number | null;
-  questions: { questionId: number; text: string; successRate: number | null }[];
+  questions: QuestionStat[];
   attempts: { learnerName: string; learnerEmail: string; attempt: AttemptSummary }[];
+}
+
+export type ItemFlag = 'TOO_EASY' | 'TOO_HARD' | 'STRONG_DISTRACTOR' | 'NOT_DISCRIMINATING';
+
+/** Item analysis of one quiz question, for its trainer. */
+export interface QuestionStat {
+  questionId: number;
+  text: string;
+  successRate: number | null;
+  answered: number;
+  choices: { choiceId: number; text: string; correct: boolean; picked: number }[];
+  /** Success in the better half minus the weaker half of attempts, -1 to 1; null under 6 attempts */
+  discrimination: number | null;
+  flags: ItemFlag[];
 }

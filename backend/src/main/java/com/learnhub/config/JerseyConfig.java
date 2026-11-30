@@ -2,6 +2,7 @@ package com.learnhub.config;
 
 import com.learnhub.live.LivePlayResource;
 import com.learnhub.live.LiveQuizResource;
+import com.learnhub.api.LiveClassResource;
 import com.learnhub.api.AdminResource;
 import com.learnhub.api.AttemptResource;
 import com.learnhub.api.AuthResource;
@@ -72,6 +73,7 @@ public class JerseyConfig extends ResourceConfig {
         register(CourseAnnouncementResource.class);
         register(LiveQuizResource.class);
         register(LivePlayResource.class);
+        register(LiveClassResource.class);
 
         // Features
         register(MultiPartFeature.class);          // multipart/form-data uploads

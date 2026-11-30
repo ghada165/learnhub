@@ -130,6 +130,68 @@ class LearningExtrasIT {
         assertThat(map(lessonView.get("progress")).get("completed")).isEqualTo(true);
     }
 
+    @Test
+    void aReviewedAiOutlineBecomesADraftCourse() {
+        String trainer = signUp("FORMATEUR");
+        Map<String, Object> outline = Map.of("title", "SQL pour débuter " + UUID.randomUUID(), "shortDescription", "Interroger une base.",
+                "level", "BEGINNER", "objectives", List.of("Écrire un SELECT"), "skills", List.of("SQL"),
+                "modules", List.of(
+                        Map.of("title", "Les bases", "lessons", List.of(Map.of("title", "SELECT", "summary", "Lire des lignes."),
+                                Map.of("title", "WHERE", "summary", "Filtrer."))),
+                        Map.of("title", "Jointures", "lessons", List.of(Map.of("title", "INNER JOIN")))));
+
+        // A learner cannot; the trainer gets a draft with the modules and lessons, the first one a free preview
+        assertThat(call(HttpMethod.POST, "/api/trainer/courses/from-outline", signUp("APPRENANT"), outline).getStatusCode())
+                .isEqualTo(HttpStatus.FORBIDDEN);
+        ResponseEntity<Map<String, Object>> created = call(HttpMethod.POST, "/api/trainer/courses/from-outline", trainer, outline);
+        assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(map(created.getBody().get("summary"))).containsEntry("status", "DRAFT").containsEntry("lessonCount", 3);
+        List<Object> modules = list(created.getBody().get("modules"));
+        assertThat(modules).hasSize(2);
+        Map<String, Object> firstLesson = map(list(map(modules.get(0)).get("lessons")).get(0));
+        assertThat(firstLesson).containsEntry("title", "SELECT").containsEntry("preview", true);
+        assertThat(created.getBody().get("objectives")).isEqualTo(List.of("Écrire un SELECT"));
+
+        // An outline without lessons is refused
+        assertThat(call(HttpMethod.POST, "/api/trainer/courses/from-outline", trainer,
+                Map.of("title", "Vide", "level", "BEGINNER", "modules", List.of(Map.of("title", "M", "lessons", List.of()))))
+                .getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void virtualClassesAreForTheCourseLearnersOnly() {
+        String trainer = signUp("FORMATEUR");
+        String learner = signUp("APPRENANT");
+        Map<String, Object> course = course(trainer, "Classes " + UUID.randomUUID(), List.of("Visio"));
+        Number courseId = (Number) map(course.get("summary")).get("id");
+        String tomorrow = java.time.Instant.now().plus(java.time.Duration.ofDays(1)).toString();
+
+        // In the past: refused; a learner cannot schedule
+        assertThat(call(HttpMethod.POST, "/api/live-classes/course/" + courseId, trainer,
+                Map.of("title", "Trop tard", "startsAt", "2020-01-01T10:00:00Z", "durationMinutes", 60)).getStatusCode())
+                .isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(call(HttpMethod.POST, "/api/live-classes/course/" + courseId, learner,
+                Map.of("title", "Non", "startsAt", tomorrow, "durationMinutes", 60)).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+
+        ResponseEntity<Map<String, Object>> scheduled = call(HttpMethod.POST, "/api/live-classes/course/" + courseId, trainer,
+                Map.of("title", "Questions sur le module 1", "startsAt", tomorrow, "durationMinutes", 60));
+        assertThat(scheduled.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat((String) scheduled.getBody().get("joinUrl")).startsWith("https://meet.jit.si/LearnHub-");
+        assertThat(scheduled.getBody()).containsEntry("joinable", false);
+
+        // Not enrolled: no link; enrolled: the session and its link, on the course and in "mine"
+        assertThat(call(HttpMethod.GET, "/api/live-classes/course/" + courseId, learner, null).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        call(HttpMethod.POST, "/api/courses/" + courseId + "/enroll", learner, null);
+        List<Map<String, Object>> mine = http.exchange("/api/live-classes/mine", HttpMethod.GET, new HttpEntity<>(headers(learner)), LIST).getBody();
+        assertThat(mine).extracting(m -> m.get("title")).contains("Questions sur le module 1");
+        assertThat(http.exchange("/api/live-classes/course/" + courseId, HttpMethod.GET, new HttpEntity<>(headers(learner)), LIST).getBody()).hasSize(1);
+
+        // Cancelled by the trainer
+        Number id = (Number) scheduled.getBody().get("id");
+        assertThat(call(HttpMethod.DELETE, "/api/live-classes/" + id, trainer, null).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(http.exchange("/api/live-classes/course/" + courseId, HttpMethod.GET, new HttpEntity<>(headers(learner)), LIST).getBody()).isEmpty();
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private Map<String, Object> course(String trainer, String title, List<String> skills) {

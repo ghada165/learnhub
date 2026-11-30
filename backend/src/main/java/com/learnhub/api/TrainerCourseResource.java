@@ -1,6 +1,7 @@
 package com.learnhub.api;
 
 import com.learnhub.dto.course.CourseDetailDto;
+import com.learnhub.dto.course.CourseOutline;
 import com.learnhub.dto.course.CourseRequest;
 import com.learnhub.dto.course.CourseSummaryDto;
 import com.learnhub.dto.course.ModuleDto;
@@ -11,6 +12,7 @@ import com.learnhub.dto.dashboard.CourseLearnerDto;
 import com.learnhub.security.CurrentUser;
 import com.learnhub.service.CourseAuthoringService;
 import com.learnhub.service.CourseFunnelService;
+import com.learnhub.service.CourseGeneratorService;
 import com.learnhub.service.DashboardService;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.validation.Valid;
@@ -55,10 +57,12 @@ public class TrainerCourseResource {
     private final CourseAuthoringService authoring;
     private final DashboardService dashboards;
     private final CourseFunnelService funnels;
+    private final CourseGeneratorService generator;
     private final CurrentUser currentUser;
 
     public TrainerCourseResource(CourseAuthoringService authoring, DashboardService dashboards, CourseFunnelService funnels,
-                                 CurrentUser currentUser) {
+                                 CourseGeneratorService generator, CurrentUser currentUser) {
+        this.generator = generator;
         this.authoring = authoring;
         this.dashboards = dashboards;
         this.funnels = funnels;
@@ -76,6 +80,21 @@ public class TrainerCourseResource {
     @Path("/{id}/funnel")
     public CourseFunnelDto funnel(@PathParam("id") Long id) {
         return funnels.funnel(id, currentUser.get());
+    }
+
+    /** "Créer un cours avec l'IA": the proposed plan, not saved. */
+    @POST
+    @Path("/outline")
+    public CourseOutline outline(@Valid @NotNull CourseOutline.Request request) {
+        return generator.outline(request, currentUser.get());
+    }
+
+    /** Creates a draft course from the plan the trainer reviewed. */
+    @POST
+    @Path("/from-outline")
+    public Response createFromOutline(@Valid @NotNull CourseOutline outline) {
+        CourseDetailDto course = generator.create(outline, currentUser.get());
+        return Response.status(Response.Status.CREATED).entity(course).build();
     }
 
     @GET

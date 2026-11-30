@@ -129,6 +129,13 @@ class QuizFlowIT {
         Map<String, Object> results = call(HttpMethod.GET, "/api/trainer/quizzes/" + quizId + "/results", trainer, null).getBody();
         assertThat(results.get("attemptCount")).isEqualTo(2);
         assertThat(results.get("passRate")).isEqualTo(100.0);
+        // Item analysis: each question lists its choices with how often they were picked; too few attempts to rank them
+        @SuppressWarnings("unchecked")
+        Map<String, Object> firstQuestion = (Map<String, Object>) ((List<Object>) results.get("questions")).get(0);
+        assertThat(firstQuestion.get("answered")).isEqualTo(2);
+        assertThat((List<?>) firstQuestion.get("choices")).isNotEmpty();
+        assertThat(firstQuestion.get("discrimination")).isNull();
+        assertThat(firstQuestion).containsKey("flags");
 
         // Another learner cannot read this attempt
         String other = signUp("APPRENANT");

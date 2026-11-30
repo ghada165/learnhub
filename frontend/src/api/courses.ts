@@ -1,5 +1,6 @@
 import { api, tokenStorage } from './client';
 import type {
+  CourseLevel,
   PublicStats,
   Category,
   CourseDetail,
@@ -71,7 +72,31 @@ export function sendProgressOnExit(lessonId: number, update: ProgressUpdate) {
 }
 
 /** Course authoring (trainers and admins). */
+export interface OutlineLesson {
+  title: string;
+  summary: string | null;
+}
+export interface OutlineModule {
+  title: string;
+  description: string | null;
+  lessons: OutlineLesson[];
+}
+export interface CourseOutline {
+  title: string;
+  shortDescription: string | null;
+  description: string | null;
+  level: CourseLevel;
+  objectives: string[];
+  skills: string[];
+  modules: OutlineModule[];
+  model: string | null;
+}
+
 export const trainerApi = {
+  // A local model on a CPU can take a minute or two
+  outline: (request: { topic: string; audience: string | null; level: CourseLevel; modules: number; notes: string | null }) =>
+    api.post<CourseOutline>('/trainer/courses/outline', request, { timeout: 240_000 }).then((r) => r.data),
+  createFromOutline: (outline: CourseOutline) => api.post<CourseDetail>('/trainer/courses/from-outline', outline).then((r) => r.data),
   myCourses: () => api.get<CourseSummary[]>('/trainer/courses').then((r) => r.data),
   course: (id: number) => api.get<CourseDetail>(`/trainer/courses/${id}`).then((r) => r.data),
   create: (payload: CoursePayload) => api.post<CourseDetail>('/trainer/courses', payload).then((r) => r.data),

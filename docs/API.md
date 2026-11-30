@@ -262,6 +262,8 @@ Accès au contenu d'un fichier : public pour l'image de couverture d'un cours pu
 | GET | `/trainer/dashboard` | formateur, admin | totaux (dont ventes et chiffre d'affaires), statistiques par cours (inscrits, actifs sur 7 jours, progression moyenne, taux de réussite), apprenants inactifs, inscriptions par semaine (8 semaines). Un admin voit tous les cours |
 | GET | `/trainer/courses/{id}/learners` | formateur du cours, admin | progression détaillée de chaque inscrit : étapes faites, temps passé, score moyen, code de certificat |
 | GET | `/trainer/courses/{id}/funnel` | formateur du cours, admin | statistiques d'abandon : `{enrolled, finished, inactive, inactiveAfterDays, steps}` ; chaque étape (leçon ou quiz, dans l'ordre du cours) donne `reached`, `completed` (quiz réussi), `averageSeconds` (leçons) et `stoppedHere` : apprenants sans activité depuis 7 jours, cours non terminé, dont c'est la dernière étape touchée |
+| POST | `/trainer/courses/outline` | formateur, admin | « Créer un cours avec l'IA » : `{topic, audience, level, modules (2 à 6), notes}` → plan proposé `{title, shortDescription, description, level, objectives, skills, modules[{title, description, lessons[{title, summary}]}]}`, rien n'est enregistré. La demande est passée au modèle comme données, pas comme instructions. 503 si le modèle est arrêté, 429 au-delà de 10 par heure |
+| POST | `/trainer/courses/from-outline` | formateur, admin | crée un cours **brouillon** à partir du plan relu : un module par module, une leçon texte par leçon (son résumé comme texte de départ), la première en aperçu gratuit. 201 |
 
 Un apprenant est « à relancer » s'il est inscrit à un cours non terminé sans activité depuis plus de 7 jours.
 
@@ -306,3 +308,14 @@ Sessions en mémoire (fin avec le cours, ou après 3 h sans activité). Aucun po
 
 Temps réel : l'écran du formateur s'abonne à `/topic/live/{code}` (`{code, version}` à chaque arrivée ou réponse), réservé au formateur de la session.
 
+
+## Classes virtuelles
+
+| Méthode | Chemin | Accès | Description |
+|---|---|---|---|
+| GET | `/live-classes/mine` | connecté | les 6 prochaines séances des cours suivis (apprenant) ou donnés (formateur) |
+| GET | `/live-classes/course/{courseId}` | formateur du cours, inscrit | séances à venir du cours : `{title, description, startsAt, durationMinutes, joinUrl, joinable, live, canEdit}`. `joinUrl` est une salle Jitsi Meet au nom aléatoire (`LIVE_CLASS_BASE_URL`, par défaut https://meet.jit.si) ; `joinable` de 15 min avant le début à la fin |
+| POST | `/live-classes/course/{courseId}` | formateur du cours | `{title, description, startsAt, durationMinutes (15 à 240)}` ; les inscrits reçoivent la notification `LIVE_CLASS_SCHEDULED`. 400 pour une date passée |
+| DELETE | `/live-classes/{id}` | formateur du cours | annule la séance |
+
+Résultats d'un quiz (`/trainer/quizzes/{id}/results`) : chaque question donne aussi `answered`, `choices[{choiceId, text, correct, picked}]`, `discrimination` (réussite de la meilleure moitié des tentatives moins l'autre moitié, à partir de 6 tentatives) et `flags` parmi `TOO_EASY`, `TOO_HARD`, `STRONG_DISTRACTOR`, `NOT_DISCRIMINATING`.

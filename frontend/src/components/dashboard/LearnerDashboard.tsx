@@ -9,6 +9,7 @@ import type { Enrollment } from '../../types/course';
 import { CourseCover } from '../course/CourseCover';
 import { ErrorState, Loading } from '../QueryState';
 import { NotificationFeed } from './NotificationFeed';
+import { UpcomingLiveClasses } from '../liveclass/UpcomingLiveClasses';
 import { StatGrid, StatTile } from './StatTile';
 
 function ProgressBar({ value, label }: { value: number; label: string }) {
@@ -86,6 +87,8 @@ export function LearnerDashboard({ firstName }: { firstName: string }) {
               </Button>
             </Paper>
           )}
+
+          <UpcomingLiveClasses />
 
           <StatGrid columns={5}>
             <StatTile label={t("Cours en cours")} value={dashboard.data.stats.activeCourses} />

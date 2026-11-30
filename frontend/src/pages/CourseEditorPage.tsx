@@ -11,13 +11,15 @@ import { ConfirmDialog } from '../components/editor/ConfirmDialog';
 import { CourseInfoForm } from '../components/editor/CourseInfoForm';
 import { CourseLearnersTab } from '../components/editor/CourseLearnersTab';
 import { CourseFunnelTab } from '../components/editor/CourseFunnelTab';
+import { CourseLiveClassesTab } from '../components/liveclass/CourseLiveClassesTab';
+import { PublishChecklist, publishChecks } from '../components/editor/PublishChecklist';
 import { CourseAnnouncements } from '../components/announcement/CourseAnnouncements';
 import { CurriculumEditor } from '../components/editor/CurriculumEditor';
 import { ErrorState, Loading } from '../components/QueryState';
 import { plural } from '../lib/format';
 import type { CourseDetail } from '../types/course';
 
-type TabKey = 'program' | 'learners' | 'stats' | 'announcements' | 'info';
+type TabKey = 'program' | 'learners' | 'stats' | 'classes' | 'announcements' | 'info';
 
 /** Trainer workspace for one course: program (modules and lessons), general information, publication. */
 export function CourseEditorPage() {
@@ -26,7 +28,7 @@ export function CourseEditorPage() {
   const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
   const requested = params.get('tab');
-  const tab: TabKey = requested === 'info' || requested === 'learners' || requested === 'stats' || requested === 'announcements' ? requested : 'program';
+  const tab: TabKey = requested === 'info' || requested === 'learners' || requested === 'stats' || requested === 'classes' || requested === 'announcements' ? requested : 'program';
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -101,7 +103,12 @@ export function CourseEditorPage() {
               Repasser en brouillon
             </Button>
           ) : (
-            <Button variant="contained" disabled={publication.isPending} onClick={() => publication.mutate(true)} data-testid="publish">
+            <Button
+              variant="contained"
+              disabled={publication.isPending || publishChecks(detail).some((c) => c.required && !c.done)}
+              onClick={() => publication.mutate(true)}
+              data-testid="publish"
+            >
               Publier le cours
             </Button>
           )}
@@ -113,10 +120,8 @@ export function CourseEditorPage() {
           {error}
         </Alert>
       )}
-      {!published && summary.lessonCount === 0 && (
-        <Alert severity="info" sx={{ mb: 2 }}>
-          Ajoutez au moins un module et une leçon pour pouvoir publier ce cours.
-        </Alert>
+      {!published && (
+        <PublishChecklist detail={detail} onOpenTab={(target) => setParams(target === 'program' ? {} : { tab: target }, { replace: true })} />
       )}
 
       <Tabs
@@ -129,6 +134,7 @@ export function CourseEditorPage() {
         <Tab value="program" label="Programme" data-testid="tab-program" />
         <Tab value="learners" label={`Apprenants (${summary.enrollmentCount})`} data-testid="tab-learners" />
         <Tab value="stats" label="Statistiques" data-testid="tab-stats" />
+        <Tab value="classes" label="Classes virtuelles" data-testid="tab-classes" />
         <Tab value="announcements" label="Annonces" data-testid="tab-announcements" />
         <Tab value="info" label="Informations" data-testid="tab-info" />
       </Tabs>
@@ -136,6 +142,7 @@ export function CourseEditorPage() {
       {tab === 'program' && <CurriculumEditor course={detail} />}
       {tab === 'learners' && <CourseLearnersTab courseId={summary.id} />}
       {tab === 'stats' && <CourseFunnelTab courseId={summary.id} />}
+      {tab === 'classes' && <CourseLiveClassesTab courseId={summary.id} />}
       {tab === 'announcements' && (
         <CourseAnnouncements
           courseId={summary.id}

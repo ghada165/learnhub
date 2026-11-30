@@ -86,6 +86,10 @@ Démonstration de LearnHub en **12 minutes** environ, puis questions. Le fil con
 
 | Action | À dire |
 |---|---|
+| Fenêtre formateur : tableau de bord : bandeau, **À faire** (questions sans réponse, apprenants à relancer, brouillons) | « Le formateur voit d'abord ce qui l'attend. » |
+| **Créer avec l'IA** : sujet « Les bases de SQL », **Proposer un plan**, retirer une leçon, **Créer le brouillon** | « L'IA propose un plan complet ; le formateur le corrige, puis un brouillon est créé avec un texte de départ par leçon. La liste « Prêt à publier ? » dit ce qui manque avant publication. » |
+| Résultats d'un quiz : **Analyse des questions** | « Pour chaque question, la réponse choisie par chacun et un indice de discrimination : la plateforme signale un piège fréquent ou une question qui ne départage pas. » |
+| Onglet **Classes virtuelles** : planifier une séance | « Des séances en visio Jitsi, annoncées aux inscrits ; le lien s'active 15 minutes avant. » |
 | Fenêtre formateur : **Mes formations**, ouvrir un cours : programme, glisser-déposer d'une leçon | « Modules, leçons vidéo, PDF ou texte, réorganisés à la souris ou au clavier. » |
 | Ouvrir un quiz, **Générer avec l'IA**, 3 questions, **Générer** (pendant l'attente, parler de la suite) | « L'IA lit le texte des leçons et propose des questions. Celles qui n'ont pas exactement le bon nombre de bonnes réponses sont écartées automatiquement, et rien n'est enregistré avant que le formateur relise. » |
 | Onglet **Statistiques** du cours | « Leçon par leçon, combien d'apprenants arrivent, terminent, et s'arrêtent. La plateforme signale l'étape où l'on perd le plus de monde : c'est là qu'il faut retravailler le cours. » |

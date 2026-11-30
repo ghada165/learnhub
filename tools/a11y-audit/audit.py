@@ -19,7 +19,7 @@ def routes(role, det, verified=True):
         ('/api/me/enrollments', [M.enr(1, "Introduction à React", "introduction-a-react", 60.0)]),
         ('/api/trainer/dashboard', M.trainer), ('/api/admin/stats', M.admin), ('/api/admin/users', M.users),
         ('/reviews', {"average": 4.5, "count": 2, "distribution": [0, 0, 0, 1, 1], "mine": None, "canReview": True, "reason": None, "items": [{"id": 1, "authorName": "Amira T.", "rating": 5, "comment": "Très clair.", "createdAt": "2026-11-20T10:00:00Z", "updatedAt": "2026-11-20T10:00:00Z", "mine": False}]}),
-        ('/funnel', M.funnel), ('/learners', M.learners), ('/api/categories', [{"id": 1, "name": "Développement Web", "slug": "developpement-web"}]),
+        ('/live-classes', M.live_classes), ('/courses/outline', M.outline), ('/funnel', M.funnel), ('/learners', M.learners), ('/api/categories', [{"id": 1, "name": "Développement Web", "slug": "developpement-web"}]),
         ('verify/LH-2026-7KQ2MX9A', M.ver),
         ('/quizzes/5/results', M.results), ('/api/quizzes/5', M.info), ('/api/attempts/41', M.running), ('/api/attempts/40', M.finished),
         ('/api/payments/config', M.pay_config), ('/api/payments/subscription', M.subscription), ('/api/payments/mine', M.purchases),
@@ -59,7 +59,7 @@ PAGES = [
     ('admin-reviews', 'ADMIN', '/admin?tab=reviews'),
     ('my-courses', 'APPRENANT', '/my-courses'), ('certificates', 'APPRENANT', '/certificates'),
     ('trainer-dashboard', 'FORMATEUR', '/'), ('studio', 'FORMATEUR', '/studio'),
-    ('course-editor', 'FORMATEUR', '/studio/courses/1'), ('course-learners', 'FORMATEUR', '/studio/courses/1?tab=learners'), ('course-stats', 'FORMATEUR', '/studio/courses/1?tab=stats'),
+    ('course-editor', 'FORMATEUR', '/studio/courses/1'), ('course-editor-draft', 'FORMATEUR', '/studio/courses/1?draft'), ('course-classes', 'FORMATEUR', '/studio/courses/1?tab=classes'), ('course-learners', 'FORMATEUR', '/studio/courses/1?tab=learners'), ('course-stats', 'FORMATEUR', '/studio/courses/1?tab=stats'),
     ('course-info', 'FORMATEUR', '/studio/courses/1?tab=info'),
     ('quiz-editor', 'FORMATEUR', '/studio/quizzes/new?module=10&course=1'),
     ('quiz-results', 'FORMATEUR', '/studio/quizzes/5/results'),
@@ -76,7 +76,7 @@ async def run(width):
     async with async_playwright() as p:
         b = await p.chromium.launch()
         for name, role, path in PAGES:
-            det = M.detail(enrolled=role == 'APPRENANT' and ('learn' in path or 'enrolled' in path), canEdit=role in ('FORMATEUR', 'ADMIN'))
+            det = M.detail(enrolled=role == 'APPRENANT' and ('learn' in path or 'enrolled' in path), canEdit=role in ('FORMATEUR', 'ADMIN'), status='DRAFT' if 'draft' in path else 'PUBLISHED')
             pg = await b.new_page(viewport={'width': width, 'height': 900}, color_scheme=MODE)
             table = routes(role or 'APPRENANT', det, verified='unverified' not in path)
             def make(table):

@@ -1,6 +1,7 @@
 import type { Role } from './index';
 import type { Certificate } from './certificate';
 import type { CourseStatus, Enrollment, EnrollmentStatus } from './course';
+import type { LiveClass } from './extras';
 
 export interface WeekCount {
   /** Monday of the week, YYYY-MM-DD */
@@ -68,6 +69,8 @@ export interface TrainerDashboard {
     lastAccessedAt: string | null;
   }[];
   enrollmentsPerWeek: WeekCount[];
+  /** Virtual classes to come in these courses, soonest first */
+  upcomingClasses: LiveClass[];
 }
 
 export interface CourseLearner {
@@ -113,4 +116,26 @@ export interface AdminUser {
   role: Role;
   enabled: boolean;
   createdAt: string;
+}
+
+/** Drop-off statistics of a course, step by step in course order. */
+export interface CourseFunnel {
+  courseId: number;
+  courseTitle: string;
+  enrolled: number;
+  finished: number;
+  inactive: number;
+  inactiveAfterDays: number;
+  steps: FunnelStep[];
+}
+
+export interface FunnelStep {
+  kind: 'LESSON' | 'QUIZ';
+  id: number;
+  title: string;
+  moduleTitle: string;
+  reached: number;
+  completed: number;
+  averageSeconds: number | null;
+  stoppedHere: number;
 }

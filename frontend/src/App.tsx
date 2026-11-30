@@ -14,6 +14,7 @@ import { CatalogPage } from './pages/CatalogPage';
 import { CertificatesPage } from './pages/CertificatesPage';
 import { CourseDetailPage } from './pages/CourseDetailPage';
 import { CourseEditorPage } from './pages/CourseEditorPage';
+import { CourseWithAiPage } from './pages/CourseWithAiPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { ForbiddenPage, NotFoundPage } from './pages/ErrorPages';
 import { LessonPage } from './pages/LessonPage';
@@ -30,6 +31,9 @@ import { PremiumPage } from './pages/payment/PremiumPage';
 import { PurchasesPage } from './pages/payment/PurchasesPage';
 import { SimulatedCheckoutPage } from './pages/payment/SimulatedCheckoutPage';
 import { VerifyCertificatePage } from './pages/VerifyCertificatePage';
+import { LiveHostPage } from './pages/live/LiveHostPage';
+import { LiveJoinPage } from './pages/live/LiveJoinPage';
+import { LivePlayPage } from './pages/live/LivePlayPage';
 
 /**
  * Route map. Each feature branch adds its pages here.
@@ -40,6 +44,12 @@ export default function App() {
       {/* Public: opened from the QR code of a certificate, no account needed */}
       <Route path="/certificates/verify" element={<VerifyCertificatePage />} />
       <Route path="/certificates/verify/:code" element={<VerifyCertificatePage />} />
+      {/* Live classroom quiz: phones join without an account; the trainer's screen has no app frame (projected) */}
+      <Route path="/live" element={<LiveJoinPage />} />
+      <Route path="/live/:code" element={<LivePlayPage />} />
+      <Route element={<RequireAuth roles={['FORMATEUR', 'ADMIN']} />}>
+        <Route path="/studio/live/:code" element={<LiveHostPage />} />
+      </Route>
 
       <Route element={<RedirectIfAuthenticated />}>
         <Route element={<AuthLayout />}>
@@ -76,6 +86,7 @@ export default function App() {
           </Route>
           <Route element={<RequireAuth roles={['FORMATEUR', 'ADMIN']} />}>
             <Route path="studio" element={<StudioPage />} />
+            <Route path="studio/new-with-ai" element={<CourseWithAiPage />} />
             <Route path="studio/courses/:id" element={<CourseEditorPage />} />
             <Route path="studio/quizzes/:quizId" element={<QuizEditorPage />} />
             <Route path="studio/quizzes/:quizId/results" element={<QuizResultsPage />} />

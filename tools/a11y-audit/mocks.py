@@ -130,3 +130,9 @@ exercise={"lessonId":103,"exists":True,
  "starterCode":"function carte(props) {\n  // À vous de jouer\n}\n",
  "tests":"test(\"affiche le titre et la durée\", () => {\n  expect(carte({ titre: \"Git\", duree: 90 })).toBe(\"Git : 90 min\");\n});\n\ntest(\"utilise 60 minutes par défaut\", () => {\n  expect(carte({ titre: \"SQL\" })).toBe(\"SQL : 60 min\");\n});\n",
  "myCode":None,"passed":False,"solution":None}
+
+outline={"title":"SQL pour analyser des données","shortDescription":"Interroger une base de données pour répondre à des questions concrètes.","description":"Un cours pratique.","level":"BEGINNER",
+ "objectives":["Écrire des requêtes SELECT avec filtres et tris","Relier plusieurs tables avec des jointures","Résumer des données avec GROUP BY"],"skills":["SQL","PostgreSQL","Analyse de données"],
+ "modules":[{"title":"Premières requêtes","description":None,"lessons":[{"title":"Lire une table avec SELECT","summary":"Choisir les colonnes et limiter le nombre de lignes."},{"title":"Filtrer avec WHERE","summary":"Conditions, opérateurs et valeurs nulles."}]},
+  {"title":"Relier les tables","description":None,"lessons":[{"title":"Les clés et les relations","summary":"Clé primaire, clé étrangère, cardinalités."},{"title":"INNER JOIN et LEFT JOIN","summary":"Garder ou non les lignes sans correspondance."}]},
+  {"title":"Résumer les données","description":None,"lessons":[{"title":"Fonctions d'agrégat","summary":"COUNT, SUM, AVG, MIN et MAX."},{"title":"GROUP BY et HAVING","summary":"Regrouper puis filtrer les groupes."}]}],"model":"qwen2.5:3b"}

@@ -11,6 +11,7 @@ import { ConfirmDialog } from '../components/editor/ConfirmDialog';
 import { CourseInfoForm } from '../components/editor/CourseInfoForm';
 import { CourseLearnersTab } from '../components/editor/CourseLearnersTab';
 import { CourseFunnelTab } from '../components/editor/CourseFunnelTab';
+import { PublishChecklist, publishChecks } from '../components/editor/PublishChecklist';
 import { CourseAnnouncements } from '../components/announcement/CourseAnnouncements';
 import { CurriculumEditor } from '../components/editor/CurriculumEditor';
 import { ErrorState, Loading } from '../components/QueryState';
@@ -101,7 +102,12 @@ export function CourseEditorPage() {
               Repasser en brouillon
             </Button>
           ) : (
-            <Button variant="contained" disabled={publication.isPending} onClick={() => publication.mutate(true)} data-testid="publish">
+            <Button
+              variant="contained"
+              disabled={publication.isPending || publishChecks(detail).some((c) => c.required && !c.done)}
+              onClick={() => publication.mutate(true)}
+              data-testid="publish"
+            >
               Publier le cours
             </Button>
           )}
@@ -113,10 +119,8 @@ export function CourseEditorPage() {
           {error}
         </Alert>
       )}
-      {!published && summary.lessonCount === 0 && (
-        <Alert severity="info" sx={{ mb: 2 }}>
-          Ajoutez au moins un module et une leçon pour pouvoir publier ce cours.
-        </Alert>
+      {!published && (
+        <PublishChecklist detail={detail} onOpenTab={(target) => setParams(target === 'program' ? {} : { tab: target }, { replace: true })} />
       )}
 
       <Tabs

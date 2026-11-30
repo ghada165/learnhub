@@ -130,6 +130,34 @@ class LearningExtrasIT {
         assertThat(map(lessonView.get("progress")).get("completed")).isEqualTo(true);
     }
 
+    @Test
+    void aReviewedAiOutlineBecomesADraftCourse() {
+        String trainer = signUp("FORMATEUR");
+        Map<String, Object> outline = Map.of("title", "SQL pour débuter " + UUID.randomUUID(), "shortDescription", "Interroger une base.",
+                "level", "BEGINNER", "objectives", List.of("Écrire un SELECT"), "skills", List.of("SQL"),
+                "modules", List.of(
+                        Map.of("title", "Les bases", "lessons", List.of(Map.of("title", "SELECT", "summary", "Lire des lignes."),
+                                Map.of("title", "WHERE", "summary", "Filtrer."))),
+                        Map.of("title", "Jointures", "lessons", List.of(Map.of("title", "INNER JOIN")))));
+
+        // A learner cannot; the trainer gets a draft with the modules and lessons, the first one a free preview
+        assertThat(call(HttpMethod.POST, "/api/trainer/courses/from-outline", signUp("APPRENANT"), outline).getStatusCode())
+                .isEqualTo(HttpStatus.FORBIDDEN);
+        ResponseEntity<Map<String, Object>> created = call(HttpMethod.POST, "/api/trainer/courses/from-outline", trainer, outline);
+        assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(map(created.getBody().get("summary"))).containsEntry("status", "DRAFT").containsEntry("lessonCount", 3);
+        List<Object> modules = list(created.getBody().get("modules"));
+        assertThat(modules).hasSize(2);
+        Map<String, Object> firstLesson = map(list(map(modules.get(0)).get("lessons")).get(0));
+        assertThat(firstLesson).containsEntry("title", "SELECT").containsEntry("preview", true);
+        assertThat(created.getBody().get("objectives")).isEqualTo(List.of("Écrire un SELECT"));
+
+        // An outline without lessons is refused
+        assertThat(call(HttpMethod.POST, "/api/trainer/courses/from-outline", trainer,
+                Map.of("title", "Vide", "level", "BEGINNER", "modules", List.of(Map.of("title", "M", "lessons", List.of()))))
+                .getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private Map<String, Object> course(String trainer, String title, List<String> skills) {

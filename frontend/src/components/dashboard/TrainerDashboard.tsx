@@ -26,6 +26,7 @@ import { dashboardApi } from '../../api/dashboard';
 import { qaApi } from '../../api/qa';
 import { tokens } from '../../theme/theme';
 import { AttentionCard } from './AttentionCard';
+import { UpcomingLiveClasses } from '../liveclass/UpcomingLiveClasses';
 import { formatDate, formatPercent, formatPrice, formatRelative } from '../../lib/format';
 import { usePaymentConfig } from '../../lib/usePaymentConfig';
 import { useSubscription } from '../../realtime/RealtimeProvider';
@@ -114,6 +115,7 @@ export function TrainerDashboard({ firstName }: { firstName: string }) {
       {dashboard.isLoading && <Loading />}
       {dashboard.isError && <ErrorState error={dashboard.error} onRetry={() => dashboard.refetch()} />}
       {dashboard.data && dashboard.data.totals.courses > 0 && <TodoPanel data={dashboard.data} />}
+      <UpcomingLiveClasses />
       {dashboard.data && <TrainerDashboardContent data={dashboard.data} />}
     </Box>
   );

@@ -136,3 +136,9 @@ outline={"title":"SQL pour analyser des données","shortDescription":"Interroger
  "modules":[{"title":"Premières requêtes","description":None,"lessons":[{"title":"Lire une table avec SELECT","summary":"Choisir les colonnes et limiter le nombre de lignes."},{"title":"Filtrer avec WHERE","summary":"Conditions, opérateurs et valeurs nulles."}]},
   {"title":"Relier les tables","description":None,"lessons":[{"title":"Les clés et les relations","summary":"Clé primaire, clé étrangère, cardinalités."},{"title":"INNER JOIN et LEFT JOIN","summary":"Garder ou non les lignes sans correspondance."}]},
   {"title":"Résumer les données","description":None,"lessons":[{"title":"Fonctions d'agrégat","summary":"COUNT, SUM, AVG, MIN et MAX."},{"title":"GROUP BY et HAVING","summary":"Regrouper puis filtrer les groupes."}]}],"model":"qwen2.5:3b"}
+
+_soon=(now+datetime.timedelta(minutes=5)).isoformat().replace('+00:00','Z')
+_tomorrow=(now+datetime.timedelta(days=1)).replace(hour=17,minute=0,second=0,microsecond=0).isoformat().replace('+00:00','Z')
+live_classes=[
+ {"id":1,"courseId":1,"courseTitle":"Introduction à React","courseSlug":"introduction-a-react","title":"Questions-réponses sur les hooks","description":"Apportez vos questions sur useState et useEffect.","startsAt":_soon,"durationMinutes":60,"joinUrl":"https://meet.jit.si/LearnHub-abc123","joinable":True,"live":False,"canEdit":True},
+ {"id":2,"courseId":1,"courseTitle":"Introduction à React","courseSlug":"introduction-a-react","title":"Correction du mini-projet","description":None,"startsAt":_tomorrow,"durationMinutes":90,"joinUrl":"https://meet.jit.si/LearnHub-def456","joinable":False,"live":False,"canEdit":True}]
